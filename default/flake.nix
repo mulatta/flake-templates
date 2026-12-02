@@ -27,23 +27,22 @@
       pkgsFor = eachSystem (system: import nixpkgs { inherit system; });
 
       treefmtEval = eachSystem (
-        system:
-        treefmt-nix.lib.evalModule pkgsFor.${system} {
-          projectRootFile = "flake.nix";
-          programs = {
-            deadnix.enable = true;
-            nixfmt.enable = true;
-            shellcheck.enable = true;
-            statix.enable = true;
-          };
-        }
+        system: treefmt-nix.lib.evalModule pkgsFor.${system} (import ./nix/treefmt.nix)
       );
+
+      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
+
+      devShells = eachSystem (system: {
+        default = pkgsFor.${system}.callPackage ./nix/devshell.nix {
+          formatter = formatter.${system};
+        };
+      });
     in
     {
+      inherit devShells formatter;
+
       checks = eachSystem (system: {
         formatting = treefmtEval.${system}.config.build.check self;
       });
-
-      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
     };
 }

@@ -1,9 +1,47 @@
 {
   description = "Personal development templates";
 
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
+    treefmt-nix.url = "github:numtide/treefmt-nix";
+  };
+
   outputs =
-    { ... }:
     {
+      self,
+      nixpkgs,
+      treefmt-nix,
+    }:
+    let
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+
+      eachSystem = nixpkgs.lib.genAttrs systems;
+
+      treefmtEval = eachSystem (
+        system:
+        treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} {
+          projectRootFile = "flake.nix";
+          programs = {
+            deadnix.enable = true;
+            nixfmt.enable = true;
+            shellcheck.enable = true;
+            statix.enable = true;
+          };
+        }
+      );
+    in
+    {
+      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
+
+      checks = eachSystem (system: {
+        formatting = treefmtEval.${system}.config.build.check self;
+      });
+
       templates = {
         default = {
           path = ./default;

@@ -33,7 +33,8 @@
       formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
 
       devShells = eachSystem (system: {
-        default = pkgsFor.${system}.callPackage ./nix/devshell.nix {
+        default = import ./nix/devshell.nix {
+          inherit (pkgsFor.${system}) pkgs;
           formatter = formatter.${system};
         };
       });

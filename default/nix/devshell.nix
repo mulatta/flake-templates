@@ -1,7 +1,7 @@
 {
-  mkShellNoCC,
+  pkgs,
   formatter,
 }:
-mkShellNoCC {
+pkgs.mkShellNoCC {
   packages = [ formatter ];
 }

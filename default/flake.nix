@@ -43,6 +43,7 @@
       inherit devShells formatter;
 
       checks = eachSystem (system: {
+        devshell-default = devShells.${system}.default;
         formatting = treefmtEval.${system}.config.build.check self;
       });
     };

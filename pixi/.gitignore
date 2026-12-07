@@ -1,9 +1,13 @@
+# Nix
 .direnv/
 result
 result-*
+
+# Python
 .venv/
 __pycache__/
 *.pyc
-# pixi environments
+
+# Pixi
 .pixi/*
 !.pixi/config.toml

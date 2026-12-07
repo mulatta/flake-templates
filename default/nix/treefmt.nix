@@ -1,12 +1,13 @@
 {
   projectRootFile = "flake.nix";
   programs = {
-    # Nix
+    # nix
     deadnix.enable = true;
     nixfmt.enable = true;
+    statix.enable = true;
 
     # shell
     shellcheck.enable = true;
-    statix.enable = true;
+    shfmt.enable = true;
   };
 }

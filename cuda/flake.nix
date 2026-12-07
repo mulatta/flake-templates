@@ -50,13 +50,23 @@
       };
 
       treefmtEval = eachSystem (system: treefmt-nix.lib.evalModule pkgsFor.${system} ./nix/treefmt.nix);
+      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
+
+      devShells = eachSystem (
+        system:
+        import ./nix/shell.nix {
+          pkgs = pkgsFor.${system};
+          inherit (project) workspace;
+          pythonSet = project.mkPythonSet pkgsFor.${system};
+        }
+      );
     in
     {
+      inherit devShells formatter;
+
       checks = eachSystem (system: {
         formatting = treefmtEval.${system}.config.build.check self;
       });
-
-      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
 
       packages = eachSystem (
         system:
@@ -66,15 +76,6 @@
         {
           default = pythonSet.mkVirtualEnv "PROJ_NAME-env" project.workspace.deps.default;
           full = pythonSet.mkVirtualEnv "PROJ_NAME-full-env" project.workspace.deps.all;
-        }
-      );
-
-      devShells = eachSystem (
-        system:
-        import ./nix/shell.nix {
-          pkgs = pkgsFor.${system};
-          inherit (project) workspace;
-          pythonSet = project.mkPythonSet pkgsFor.${system};
         }
       );
     };

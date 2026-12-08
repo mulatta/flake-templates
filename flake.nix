@@ -3,15 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      treefmt-nix,
     }:
     let
       systems = [
@@ -22,30 +19,71 @@
 
       eachSystem = nixpkgs.lib.genAttrs systems;
 
-      treefmtEval = eachSystem (
+      formatter = eachSystem (
         system:
-        treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} {
-          projectRootFile = "flake.nix";
-          programs = {
-            deadnix.enable = true;
-            nixfmt.enable = true;
-            shellcheck.enable = true;
-            statix.enable = true;
-          };
-        }
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        pkgs.treefmt.withConfig (
+          { lib, ... }:
+          {
+            settings = {
+              tree-root-file = "flake.nix";
+              excludes = [
+                "*.lock"
+                ".gitattributes"
+                ".gitignore"
+              ];
+              formatter = {
+                deadnix = {
+                  command = lib.getExe pkgs.deadnix;
+                  options = [ "--edit" ];
+                  includes = [ "*.nix" ];
+                };
+                nixfmt = {
+                  command = lib.getExe pkgs.nixfmt;
+                  includes = [ "*.nix" ];
+                };
+                shellcheck = {
+                  command = lib.getExe pkgs.shellcheck;
+                  includes = [
+                    "*.sh"
+                    "*.bash"
+                    "*.envrc"
+                    "*.envrc.*"
+                  ];
+                };
+                statix = {
+                  command = lib.getExe (
+                    pkgs.writeShellApplication {
+                      name = "statix-fix";
+                      runtimeInputs = [ pkgs.statix ];
+                      text = ''
+                        for file in "$@"; do
+                          statix fix "$file"
+                        done
+                      '';
+                    }
+                  );
+                  includes = [ "*.nix" ];
+                };
+              };
+            };
+          }
+        )
       );
     in
     {
-      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
+      inherit formatter;
 
       checks = eachSystem (system: {
-        formatting = treefmtEval.${system}.config.build.check self;
+        formatting = formatter.${system}.check self;
       });
 
       templates = {
         default = {
           path = ./default;
-          description = "Lightweight flake with treefmt-nix";
+          description = "Lightweight flake with treefmt";
         };
         python = {
           path = ./python;

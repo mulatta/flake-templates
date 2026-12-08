@@ -7,10 +7,6 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
@@ -18,7 +14,6 @@
       self,
       nixpkgs,
       rust-overlay,
-      treefmt-nix,
       ...
     }:
     let
@@ -40,8 +35,7 @@
         }
       );
 
-      treefmtEval = eachSystem (system: treefmt-nix.lib.evalModule pkgsFor.${system} ./nix/treefmt.nix);
-      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
+      formatter = eachSystem (system: pkgsFor.${system}.treefmt.withConfig ./nix/treefmt.nix);
 
       devShells = eachSystem (system: import ./nix/shell.nix { pkgs = pkgsFor.${system}; });
     in
@@ -50,7 +44,7 @@
 
       checks = eachSystem (system: {
         devshell-default = devShells.${system}.default;
-        formatting = treefmtEval.${system}.config.build.check self;
+        formatting = formatter.${system}.check self;
       });
     };
 }

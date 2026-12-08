@@ -13,10 +13,6 @@
       url = "github:pyproject-nix/pyproject.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     uv2nix = {
       url = "github:pyproject-nix/uv2nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -28,7 +24,6 @@
     inputs@{
       self,
       nixpkgs,
-      treefmt-nix,
       ...
     }:
     let
@@ -49,8 +44,7 @@
         workspaceRoot = ./.;
       };
 
-      treefmtEval = eachSystem (system: treefmt-nix.lib.evalModule pkgsFor.${system} ./nix/treefmt.nix);
-      formatter = eachSystem (system: treefmtEval.${system}.config.build.wrapper);
+      formatter = eachSystem (system: pkgsFor.${system}.treefmt.withConfig ./nix/treefmt.nix);
 
       devShells = eachSystem (
         system:
@@ -65,7 +59,7 @@
       inherit devShells formatter;
 
       checks = eachSystem (system: {
-        formatting = treefmtEval.${system}.config.build.check self;
+        formatting = formatter.${system}.check self;
       });
 
       packages = eachSystem (

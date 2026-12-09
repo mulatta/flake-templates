@@ -4,17 +4,7 @@
     tree-root-file = "flake.nix";
     excludes = [
       "*.lock"
-      "*.diff"
-      "*.patch"
-      "package-lock.json"
-      "go.mod"
-      "go.sum"
-      ".gitattributes"
       ".gitignore"
-      ".gitmodules"
-      ".hgignore"
-      ".svnignore"
-      "LICENSE"
       "**/.direnv/**"
     ];
     formatter = {
